@@ -1,44 +1,44 @@
 # Event Booking API
 
-A RESTful event booking backend built with Node.js, Express.js, and MongoDB. The application supports organizer and customer authentication, event management, ticket booking, concurrency-safe seat allocation, and asynchronous email notifications.
+A RESTful event booking backend built with **Node.js, Express.js, and MongoDB**. The application supports customer and organizer authentication, event management, ticket booking, concurrency-safe seat allocation, and asynchronous email notifications.
 
-## Features
+## 🚀 Features
 
-- **Authentication and Authorization**
-  - Customer and organizer registration.
-  - Secure password hashing using bcrypt.
-  - JWT-based authentication.
-  - Role-based access control.
-  - Organizer registration protected by an invite code.
+### Authentication & Authorization
+- Customer and organizer registration.
+- Secure password hashing using bcrypt.
+- JWT-based authentication.
+- Role-based access control.
+- Organizer registration protected by an invite code.
 
-- **Event Management**
-  - Create, view, update, and delete events.
-  - Public event listing and event details.
-  - Organizer ownership validation.
-  - Input validation and pagination.
-  - Prevent deletion of events with existing bookings.
+### Event Management
+- Create, view, update, and delete events.
+- Public event listing and event details.
+- Organizer ownership validation.
+- Input validation and pagination.
+- Prevent deletion of events with existing bookings.
 
-- **Ticket Booking**
-  - Authenticated customer bookings.
-  - Automatic ticket price calculation.
-  - Booking reference generation.
-  - Available-seat tracking.
-  - Atomic seat allocation to prevent overselling.
+### Ticket Booking
+- Authenticated customer bookings.
+- Automatic ticket price calculation.
+- Unique booking reference generation.
+- Available-seat tracking.
+- Atomic seat allocation to prevent overselling.
 
-- **Email Notifications**
-  - Booking confirmation emails.
-  - Event update notifications to confirmed customers.
-  - Background email processing using `setImmediate`.
-  - Nodemailer SMTP integration.
+### Email Notifications
+- Booking confirmation emails.
+- Event update notifications to confirmed customers.
+- Background email processing using `setImmediate()`.
+- Nodemailer SMTP integration.
 
-## Technology Stack
+## 🛠️ Technology Stack
 
 | Technology | Purpose |
 |---|---|
 | Node.js | JavaScript runtime |
 | Express.js | REST API framework |
 | MongoDB | Database |
-| Mongoose | ODM |
+| Mongoose | Object Data Modeling |
 | JWT | Authentication |
 | bcryptjs | Password hashing |
 | Zod | Request validation |
@@ -47,7 +47,7 @@ A RESTful event booking backend built with Node.js, Express.js, and MongoDB. The
 | Autocannon | Performance testing |
 | Nodemon | Development server |
 
-## Project Structure
+## 📁 Project Structure
 
 ```text
 event-booking-api/
@@ -73,28 +73,30 @@ event-booking-api/
 │   │   └── emailQueue.js
 │   ├── app.js
 │   └── server.js
+├── client/
 ├── .env
 ├── .gitignore
 ├── package.json
 └── README.md
 ```
 
-## Installation and Setup
+## ⚙️ Installation and Setup
 
-### 1. Clone the repository
+### 1. Clone the Repository
 
 ```bash
-git clone YOUR_REPOSITORY_URL
+git clone https://github.com/junkarnaim/event-booking-api.git
+
 cd event-booking-api
 ```
 
-### 2. Install dependencies
+### 2. Install Dependencies
 
 ```bash
 npm install
 ```
 
-### 3. Configure environment variables
+### 3. Configure Environment Variables
 
 Create a `.env` file in the project root:
 
@@ -116,19 +118,21 @@ SMTP_PASS=your_email_app_password
 EMAIL_FROM=your_email@gmail.com
 ```
 
-Replace the placeholder values with your own credentials. Never commit `.env` to Git.
+Replace the placeholder values with your actual credentials.
+
+**Important:** Never commit your `.env` file or expose your credentials publicly.
 
 ### 4. Start MongoDB
 
 Make sure your MongoDB service is running.
 
-### 5. Start the development server
+### 5. Start the Development Server
 
 ```bash
 npm run dev
 ```
 
-The API runs at:
+The backend API runs at:
 
 ```text
 http://localhost:5001
@@ -140,7 +144,7 @@ For production-style startup:
 npm start
 ```
 
-## API Endpoints
+## 🔌 API Endpoints
 
 Base URL: `http://localhost:5001`
 
@@ -170,21 +174,21 @@ Base URL: `http://localhost:5001`
 | POST | `/api/bookings` | Customer |
 | GET | `/api/bookings/my-bookings` | Customer |
 
-Protected endpoints require:
+### Authentication Header
+
+Protected endpoints require a JWT token:
 
 ```http
 Authorization: Bearer YOUR_JWT_TOKEN
 ```
 
-## Concurrency Handling and Seat Allocation
+## 🔒 Concurrency Handling and Seat Allocation
 
-One of the important challenges in an event booking system is preventing multiple customers from booking the same remaining seats.
+One of the major challenges in an event booking system is preventing multiple customers from booking the same remaining seats.
 
-A simple read-then-update implementation can create a race condition when multiple requests attempt to book tickets simultaneously.
+A simple read-then-update implementation can introduce race conditions when multiple requests attempt to book tickets simultaneously.
 
-This implementation uses MongoDB's atomic `findOneAndUpdate()` operation with an available-seat condition.
-
-Conceptually:
+This application uses MongoDB's atomic `findOneAndUpdate()` operation with an available-seat condition.
 
 ```javascript
 const event = await Event.findOneAndUpdate(
@@ -203,15 +207,15 @@ const event = await Event.findOneAndUpdate(
 
 If the condition is not satisfied, the booking is rejected.
 
-This ensures that two concurrent requests cannot both allocate seats based on the same outdated availability value.
+This ensures that concurrent requests cannot both allocate seats based on the same outdated availability value.
 
 If booking creation fails after seat allocation, the application attempts to restore the allocated seats.
 
 **Important:** This implementation uses atomic seat allocation and compensating updates, not a multi-document MongoDB transaction.
 
-## Background Email Processing
+## 📧 Background Email Processing
 
-Email notifications are handled asynchronously so the booking or event update response does not need to wait for SMTP processing.
+Email notifications are handled asynchronously so booking and event update responses do not need to wait for SMTP processing.
 
 The application uses:
 
@@ -222,7 +226,7 @@ The application uses:
 
 The current email queue is in-memory. It does not provide persistent jobs, automatic retries, or guaranteed recovery after a server restart.
 
-## Performance Testing
+## ⚡ Performance Testing
 
 Performance tests were conducted locally using Autocannon against:
 
@@ -275,7 +279,7 @@ This test demonstrated that the application did not oversell the five available 
 
 **Note:** The GET performance benchmark and booking concurrency test are separate tests. No before-and-after performance comparison is claimed.
 
-## Security Considerations
+## 🛡️ Security Considerations
 
 - Passwords are hashed before storage.
 - JWT authentication protects private endpoints.
@@ -284,15 +288,23 @@ This test demonstrated that the application did not oversell the five available 
 - Zod validates incoming request data.
 - Environment variables keep application credentials outside source code.
 
-## Future Improvements
+## 🔮 Future Improvements
 
 - Replace the in-memory email queue with Redis and BullMQ.
 - Add retry policies and persistent background jobs.
 - Use MongoDB transactions for multi-document booking consistency.
 - Add automated unit and integration tests.
-- Add structured logging and monitoring.
+- Implement structured logging and monitoring.
 - Run production load tests on a deployed environment.
 
-## License
+## 📄 License
 
 This project is developed as a backend engineering assignment and learning project.
+
+---
+
+**Developed by Junkar Naim**
+
+GitHub: https://github.com/junkarnaim
+
+Repository: https://github.com/junkarnaim/event-booking-api
