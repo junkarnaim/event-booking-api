@@ -148,7 +148,7 @@ export const getEvents = async (req, res) => {
   }
 };
 
-// @desc    Get one event
+// @desc    Get one published event
 // @route   GET /api/events/:id
 // @access  Public
 export const getEventById = async (req, res) => {
@@ -182,6 +182,30 @@ export const getEventById = async (req, res) => {
     return res.status(500).json({
       success: false,
       message: "Could not fetch event.",
+    });
+  }
+};
+
+// @desc    Get events created by the logged-in organizer
+// @route   GET /api/events/my-events
+// @access  Organizer only
+export const getMyEvents = async (req, res) => {
+  try {
+    const events = await Event.find({
+      organizer: req.user._id,
+    }).sort({ createdAt: -1 });
+
+    return res.status(200).json({
+      success: true,
+      totalEvents: events.length,
+      events,
+    });
+  } catch (error) {
+    console.error("Get organizer events error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Could not fetch your events.",
     });
   }
 };
@@ -299,7 +323,6 @@ export const updateEvent = async (req, res) => {
 
     await event.save();
 
-    // Capture updated event details for the background job
     const updatedEvent = {
       title: event.title,
       date: event.date,
@@ -315,7 +338,6 @@ export const updateEvent = async (req, res) => {
           status: "confirmed",
         }).populate("customer", "name email");
 
-        // Avoid sending duplicate emails to the same customer
         const uniqueRecipients = [
           ...new Map(
             bookings
@@ -402,7 +424,7 @@ export const deleteEvent = async (req, res) => {
       message: "Event deleted successfully.",
     });
   } catch (error) {
-    console.error("Delete event error:", error.message);
+    console.error("Delete event error:", error);
 
     return res.status(500).json({
       success: false,

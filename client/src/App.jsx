@@ -1,7 +1,7 @@
 
 import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
-import { Link, Routes, Route } from 'react-router-dom'
+import { Link, Routes, Route, Navigate } from 'react-router-dom'
 import {
   Search,
   MapPin,
@@ -19,6 +19,7 @@ import api from './services/api'
 import { useAuth } from './context/AuthContext'
 import Login from './pages/Login'
 import Register from './pages/Register'
+import Dashboard from './pages/Dashboard'
 
 // Homepage component
 function HomePage() {
@@ -175,6 +176,15 @@ function HomePage() {
             <div className="hidden items-center gap-3 md:flex">
               {isAuthenticated ? (
                 <>
+                  {user?.role === 'customer' && (
+                    <Link
+                      to="/dashboard"
+                      className={`text-sm transition hover:text-violet-500 ${theme.muted}`}
+                    >
+                      Dashboard
+                    </Link>
+                  )}
+
                   <span className={`text-sm ${theme.muted}`}>
                     Welcome, {user?.name}
                   </span>
@@ -239,6 +249,16 @@ function HomePage() {
                     <p className="py-2 text-sm">
                       Welcome, {user?.name}
                     </p>
+
+                    {user?.role === 'customer' && (
+                      <Link
+                        to="/dashboard"
+                        onClick={() => setMenuOpen(false)}
+                        className="block py-2 text-violet-400"
+                      >
+                        Dashboard
+                      </Link>
+                    )}
 
                     <button
                       onClick={() => {
@@ -492,6 +512,29 @@ function HomePage() {
   )
 }
 
+// Protect routes that require authentication
+function ProtectedRoute({ children }) {
+  const { user, isAuthenticated, authLoading } = useAuth()
+
+  if (authLoading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#080817] text-white">
+        Checking authentication...
+      </div>
+    )
+  }
+
+  if (!isAuthenticated) {
+    return <Navigate to="/login" replace />
+  }
+
+  if (user?.role !== 'customer') {
+    return <Navigate to="/" replace />
+  }
+
+  return children
+}
+
 // Application routes
 function App() {
   return (
@@ -499,6 +542,16 @@ function App() {
       <Route path="/" element={<HomePage />} />
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
+
+      <Route
+        path="/dashboard"
+        element={
+          <ProtectedRoute>
+            <Dashboard />
+          </ProtectedRoute>
+        }
+      />
+
       <Route path="*" element={<HomePage />} />
     </Routes>
   )
