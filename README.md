@@ -412,6 +412,21 @@ Production frontend deployment and its production API configuration remain separ
 
 ---
 
+
+## 🔮 Future Improvements
+
+- Complete customer booking history and management UI.
+- Add attendee management for organizers.
+- Integrate a secure payment gateway.
+- Deploy the frontend to Vercel.
+- Configure production frontend API endpoints.
+- Replace the in-memory email queue with Redis and BullMQ.
+- Add persistent background jobs and retry policies.
+- Implement MongoDB transactions for multi-document booking consistency.
+- Add automated unit and integration tests.
+- Implement structured logging and monitoring.
+- Perform production load testing.
+
 ## 🔮 Future Improvements
 
 - Complete customer and organizer dashboard functionality.
