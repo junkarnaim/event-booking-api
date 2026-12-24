@@ -20,6 +20,7 @@ import { useAuth } from './context/AuthContext'
 import Login from './pages/Login'
 import Register from './pages/Register'
 import Dashboard from './pages/Dashboard'
+import OrganizerDashboard from './pages/OrganizerDashboard'
 
 // Homepage component
 function HomePage() {
@@ -176,14 +177,18 @@ function HomePage() {
             <div className="hidden items-center gap-3 md:flex">
               {isAuthenticated ? (
                 <>
-                  {user?.role === 'customer' && (
-                    <Link
-                      to="/dashboard"
-                      className={`text-sm transition hover:text-violet-500 ${theme.muted}`}
-                    >
-                      Dashboard
-                    </Link>
-                  )}
+                  <Link
+                    to={
+                      user?.role === 'organizer'
+                        ? '/organizer/dashboard'
+                        : '/dashboard'
+                    }
+                    className={`text-sm transition hover:text-violet-500 ${theme.muted}`}
+                  >
+                    {user?.role === 'organizer'
+                      ? 'Organizer Dashboard'
+                      : 'Dashboard'}
+                  </Link>
 
                   <span className={`text-sm ${theme.muted}`}>
                     Welcome, {user?.name}
@@ -250,15 +255,19 @@ function HomePage() {
                       Welcome, {user?.name}
                     </p>
 
-                    {user?.role === 'customer' && (
-                      <Link
-                        to="/dashboard"
-                        onClick={() => setMenuOpen(false)}
-                        className="block py-2 text-violet-400"
-                      >
-                        Dashboard
-                      </Link>
-                    )}
+                    <Link
+                      to={
+                        user?.role === 'organizer'
+                          ? '/organizer/dashboard'
+                          : '/dashboard'
+                      }
+                      onClick={() => setMenuOpen(false)}
+                      className="block py-2 text-violet-400"
+                    >
+                      {user?.role === 'organizer'
+                        ? 'Organizer Dashboard'
+                        : 'Dashboard'}
+                    </Link>
 
                     <button
                       onClick={() => {
@@ -388,14 +397,12 @@ function HomePage() {
             </p>
           </div>
 
-          {/* Loading state */}
           {loading && (
             <p className={`py-16 text-center ${theme.muted}`}>
               Loading upcoming events...
             </p>
           )}
 
-          {/* Error state */}
           {!loading && error && (
             <div className="rounded-2xl border border-red-400/30 bg-red-500/10 p-6 text-center text-red-500">
               {error}
@@ -409,7 +416,6 @@ function HomePage() {
             </div>
           )}
 
-          {/* Empty state */}
           {!loading && !error && filteredEvents.length === 0 && (
             <div
               className={`rounded-3xl border p-12 text-center backdrop-blur-xl ${theme.card}`}
@@ -428,7 +434,6 @@ function HomePage() {
             </div>
           )}
 
-          {/* Events from backend */}
           {!loading && !error && filteredEvents.length > 0 && (
             <div className="grid gap-7 md:grid-cols-2 lg:grid-cols-3">
               {filteredEvents.map((event, index) => (
@@ -440,7 +445,6 @@ function HomePage() {
                   transition={{ duration: 0.5, delay: index * 0.1 }}
                   className={`group overflow-hidden rounded-3xl border shadow-xl backdrop-blur-xl transition duration-300 hover:-translate-y-2 hover:border-violet-400/40 ${theme.card}`}
                 >
-                  {/* Decorative cover */}
                   <div
                     className={`relative flex h-52 items-center justify-center overflow-hidden bg-gradient-to-br ${eventGradients[index % eventGradients.length]}`}
                   >
@@ -512,8 +516,8 @@ function HomePage() {
   )
 }
 
-// Protect routes that require authentication
-function ProtectedRoute({ children }) {
+// Protect routes based on authentication and user role
+function ProtectedRoute({ children, allowedRole }) {
   const { user, isAuthenticated, authLoading } = useAuth()
 
   if (authLoading) {
@@ -528,8 +532,13 @@ function ProtectedRoute({ children }) {
     return <Navigate to="/login" replace />
   }
 
-  if (user?.role !== 'customer') {
-    return <Navigate to="/" replace />
+  if (user?.role !== allowedRole) {
+    return (
+      <Navigate
+        to={user?.role === 'organizer' ? '/organizer/dashboard' : '/dashboard'}
+        replace
+      />
+    )
   }
 
   return children
@@ -540,18 +549,32 @@ function App() {
   return (
     <Routes>
       <Route path="/" element={<HomePage />} />
+
       <Route path="/login" element={<Login />} />
+
       <Route path="/register" element={<Register />} />
 
+      {/* Customer dashboard */}
       <Route
         path="/dashboard"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute allowedRole="customer">
             <Dashboard />
           </ProtectedRoute>
         }
       />
 
+      {/* Organizer dashboard */}
+      <Route
+        path="/organizer/dashboard"
+        element={
+          <ProtectedRoute allowedRole="organizer">
+            <OrganizerDashboard />
+          </ProtectedRoute>
+        }
+      />
+
+      {/* Fallback */}
       <Route path="*" element={<HomePage />} />
     </Routes>
   )
