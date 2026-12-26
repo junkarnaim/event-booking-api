@@ -12,6 +12,8 @@ import {
   MapPin,
   X,
   Pencil,
+  Trash2,
+  Globe,
 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import api from '../services/api'
@@ -50,10 +52,13 @@ export default function OrganizerDashboard() {
   const [form, setForm] = useState(initialForm)
   const [creating, setCreating] = useState(false)
   const [updating, setUpdating] = useState(false)
+  const [deletingEventId, setDeletingEventId] = useState(null)
+  const [publishingEventId, setPublishingEventId] = useState(null)
 
   const [formError, setFormError] = useState('')
   const [success, setSuccess] = useState('')
 
+  // Fetch organizer events
   const fetchEvents = async () => {
     try {
       setLoading(true)
@@ -64,7 +69,7 @@ export default function OrganizerDashboard() {
     } catch (err) {
       setError(
         err.response?.data?.message ||
-        'Unable to load your events. Please try again.'
+          'Unable to load your events. Please try again.'
       )
     } finally {
       setLoading(false)
@@ -77,6 +82,7 @@ export default function OrganizerDashboard() {
     }
   }, [authLoading, user])
 
+  // Handle form inputs
   const handleFormChange = (e) => {
     const { name, value } = e.target
 
@@ -86,6 +92,7 @@ export default function OrganizerDashboard() {
     }))
   }
 
+  // Close create/edit form
   const closeForm = () => {
     setShowForm(false)
     setEditingEvent(null)
@@ -93,6 +100,7 @@ export default function OrganizerDashboard() {
     setFormError('')
   }
 
+  // Open create form
   const openCreateForm = () => {
     setEditingEvent(null)
     setForm(initialForm)
@@ -101,6 +109,7 @@ export default function OrganizerDashboard() {
     setShowForm(true)
   }
 
+  // Create event
   const handleCreateEvent = async (e) => {
     e.preventDefault()
 
@@ -134,13 +143,14 @@ export default function OrganizerDashboard() {
     } catch (err) {
       setFormError(
         err.response?.data?.message ||
-        'Unable to create event. Please check your details and try again.'
+          'Unable to create event. Please check your details and try again.'
       )
     } finally {
       setCreating(false)
     }
   }
 
+  // Open edit form
   const handleEditEvent = (event) => {
     setEditingEvent(event)
 
@@ -163,6 +173,7 @@ export default function OrganizerDashboard() {
     })
   }
 
+  // Update event
   const handleUpdateEvent = async (e) => {
     e.preventDefault()
 
@@ -197,13 +208,86 @@ export default function OrganizerDashboard() {
     } catch (err) {
       setFormError(
         err.response?.data?.message ||
-        'Unable to update event. Please try again.'
+          'Unable to update event. Please try again.'
       )
     } finally {
       setUpdating(false)
     }
   }
 
+  // Publish or unpublish event
+  const handleTogglePublish = async (event) => {
+    const nextStatus =
+      event.status === 'published' ? 'draft' : 'published'
+
+    const confirmed = window.confirm(
+      nextStatus === 'published'
+        ? `Publish "${event.title}"? It will become visible to the public.`
+        : `Unpublish "${event.title}"? It will be hidden from the public. Existing bookings will remain unchanged.`
+    )
+
+    if (!confirmed) return
+
+    setError('')
+    setSuccess('')
+
+    try {
+      setPublishingEventId(event._id)
+
+      const response = await api.patch(`/events/${event._id}`, {
+        status: nextStatus,
+      })
+
+      setSuccess(
+        response.data?.message ||
+          (nextStatus === 'published'
+            ? 'Event published successfully!'
+            : 'Event unpublished successfully!')
+      )
+
+      await fetchEvents()
+    } catch (err) {
+      setError(
+        err.response?.data?.message ||
+          'Unable to update event status. Please try again.'
+      )
+    } finally {
+      setPublishingEventId(null)
+    }
+  }
+
+  // Delete event
+  const handleDeleteEvent = async (event) => {
+    const confirmed = window.confirm(
+      `Are you sure you want to delete "${event.title}"? This action cannot be undone.`
+    )
+
+    if (!confirmed) return
+
+    setError('')
+    setSuccess('')
+
+    try {
+      setDeletingEventId(event._id)
+
+      const response = await api.delete(`/events/${event._id}`)
+
+      setSuccess(
+        response.data?.message || 'Event deleted successfully!'
+      )
+
+      await fetchEvents()
+    } catch (err) {
+      setError(
+        err.response?.data?.message ||
+          'Unable to delete event. Please try again.'
+      )
+    } finally {
+      setDeletingEventId(null)
+    }
+  }
+
+  // Dashboard statistics
   const totalTicketsSold = events.reduce(
     (total, event) =>
       total + (event.totalSeats - event.availableSeats),
@@ -222,6 +306,7 @@ export default function OrganizerDashboard() {
     0
   )
 
+  // Format date
   const formatDate = (date) => {
     if (!date) return 'Date unavailable'
 
@@ -240,6 +325,7 @@ export default function OrganizerDashboard() {
     })
   }
 
+  // Loading screen
   if (authLoading || loading) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-[#080817] text-white">
@@ -268,6 +354,7 @@ export default function OrganizerDashboard() {
           Back to events
         </Link>
 
+        {/* Dashboard heading */}
         <section className="mb-8">
           <p className="mb-2 text-sm font-medium tracking-widest text-violet-300">
             EVENTAURA ORGANIZER
@@ -510,7 +597,11 @@ export default function OrganizerDashboard() {
 
             <button
               onClick={fetchEvents}
-              className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.06] px-4 py-2 text-sm transition hover:bg-white/10"
+              disabled={
+                publishingEventId !== null ||
+                deletingEventId !== null
+              }
+              className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.06] px-4 py-2 text-sm transition hover:bg-white/10 disabled:opacity-50"
             >
               <RefreshCw size={15} />
               Refresh
@@ -518,7 +609,7 @@ export default function OrganizerDashboard() {
           </div>
 
           {error && (
-            <div className="rounded-xl border border-red-400/20 bg-red-400/10 p-4 text-sm text-red-300">
+            <div className="mb-5 rounded-xl border border-red-400/20 bg-red-400/10 p-4 text-sm text-red-300">
               {error}
               <button
                 onClick={fetchEvents}
@@ -580,7 +671,15 @@ export default function OrganizerDashboard() {
                       </p>
                     </div>
 
-                    <span className="rounded-full bg-violet-400/10 px-3 py-1 text-xs font-medium capitalize text-violet-300">
+                    <span
+                      className={`rounded-full px-3 py-1 text-xs font-medium capitalize ${
+                        event.status === 'published'
+                          ? 'bg-emerald-400/10 text-emerald-300'
+                          : event.status === 'draft'
+                            ? 'bg-amber-400/10 text-amber-300'
+                            : 'bg-white/10 text-white/60'
+                      }`}
+                    >
                       {event.status}
                     </span>
                   </div>
@@ -612,15 +711,81 @@ export default function OrganizerDashboard() {
                     </div>
                   </div>
 
-                  {/* Edit event button */}
-                  <div className="mt-5 flex justify-end border-t border-white/10 pt-4">
+                  {/* Event actions */}
+                  <div className="mt-5 flex flex-wrap justify-end gap-3 border-t border-white/10 pt-4">
+
+                    {/* Publish / Unpublish */}
+                    {(event.status === 'draft' ||
+                      event.status === 'published') && (
+                      <button
+                        onClick={() => handleTogglePublish(event)}
+                        disabled={
+                          publishingEventId !== null ||
+                          deletingEventId !== null
+                        }
+                        className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50 ${
+                          event.status === 'published'
+                            ? 'border border-amber-400/20 bg-amber-400/10 text-amber-300 hover:bg-amber-400/20'
+                            : 'border border-emerald-400/20 bg-emerald-400/10 text-emerald-300 hover:bg-emerald-400/20'
+                        }`}
+                      >
+                        {publishingEventId === event._id ? (
+                          <>
+                            <RefreshCw
+                              size={15}
+                              className="animate-spin"
+                            />
+                            Updating...
+                          </>
+                        ) : (
+                          <>
+                            <Globe size={15} />
+                            {event.status === 'published'
+                              ? 'Unpublish'
+                              : 'Publish event'}
+                          </>
+                        )}
+                      </button>
+                    )}
+
+                    {/* Edit */}
                     <button
                       onClick={() => handleEditEvent(event)}
-                      className="inline-flex items-center gap-2 rounded-xl border border-violet-400/20 bg-violet-400/10 px-4 py-2 text-sm font-medium text-violet-300 transition hover:bg-violet-400/20"
+                      disabled={
+                        deletingEventId !== null ||
+                        publishingEventId !== null
+                      }
+                      className="inline-flex items-center gap-2 rounded-xl border border-violet-400/20 bg-violet-400/10 px-4 py-2 text-sm font-medium text-violet-300 transition hover:bg-violet-400/20 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       <Pencil size={15} />
                       Edit event
                     </button>
+
+                    {/* Delete */}
+                    <button
+                      onClick={() => handleDeleteEvent(event)}
+                      disabled={
+                        deletingEventId !== null ||
+                        publishingEventId !== null
+                      }
+                      className="inline-flex items-center gap-2 rounded-xl border border-red-400/20 bg-red-400/10 px-4 py-2 text-sm font-medium text-red-300 transition hover:bg-red-400/20 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {deletingEventId === event._id ? (
+                        <>
+                          <RefreshCw
+                            size={15}
+                            className="animate-spin"
+                          />
+                          Deleting...
+                        </>
+                      ) : (
+                        <>
+                          <Trash2 size={15} />
+                          Delete event
+                        </>
+                      )}
+                    </button>
+
                   </div>
                 </article>
               )
@@ -633,6 +798,7 @@ export default function OrganizerDashboard() {
   )
 }
 
+// Statistics card
 function StatCard({ label, value, icon: Icon, color }) {
   return (
     <div className="rounded-2xl border border-white/10 bg-white/[0.06] p-5 backdrop-blur-xl">

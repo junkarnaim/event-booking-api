@@ -75,6 +75,7 @@ export const createEvent = async (req, res) => {
       totalSeats,
       availableSeats: totalSeats,
       organizer: req.user._id,
+      // Status defaults to draft in the Event model.
     });
 
     return res.status(201).json({
@@ -163,6 +164,7 @@ export const getEventById = async (req, res) => {
     const event = await Event.findOne({
       _id: req.params.id,
       status: "published",
+      date: { $gt: new Date() },
     }).populate("organizer", "name");
 
     if (!event) {
@@ -210,11 +212,12 @@ export const getMyEvents = async (req, res) => {
   }
 };
 
-// @desc    Update an event and notify booked customers
+// @desc    Update, publish or unpublish an event
 // @route   PATCH /api/events/:id
 // @access  Organizer owner only
 export const updateEvent = async (req, res) => {
   try {
+    // Validate event ID
     if (!/^[a-f\d]{24}$/i.test(req.params.id)) {
       return res.status(400).json({
         success: false,
@@ -222,6 +225,7 @@ export const updateEvent = async (req, res) => {
       });
     }
 
+    // Verify event ownership
     const event = await Event.findOne({
       _id: req.params.id,
       organizer: req.user._id,
@@ -234,6 +238,7 @@ export const updateEvent = async (req, res) => {
       });
     }
 
+    // Allowed update fields
     const allowedFields = [
       "title",
       "description",
@@ -259,6 +264,25 @@ export const updateEvent = async (req, res) => {
       });
     }
 
+    // Validate status
+    const allowedStatuses = [
+      "draft",
+      "published",
+      "cancelled",
+      "completed",
+    ];
+
+    if (
+      updates.status !== undefined &&
+      !allowedStatuses.includes(updates.status)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid event status.",
+      });
+    }
+
+    // Validate event date
     if (updates.date !== undefined) {
       updates.date = new Date(updates.date);
 
@@ -273,6 +297,19 @@ export const updateEvent = async (req, res) => {
       }
     }
 
+    // Do not allow publishing past events
+    if (updates.status === "published") {
+      const publishDate = updates.date ?? event.date;
+
+      if (new Date(publishDate) <= new Date()) {
+        return res.status(400).json({
+          success: false,
+          message: "Past events cannot be published.",
+        });
+      }
+    }
+
+    // Validate ticket price
     if (
       updates.ticketPrice !== undefined &&
       (
@@ -287,6 +324,7 @@ export const updateEvent = async (req, res) => {
       });
     }
 
+    // Validate total seats
     if (updates.totalSeats !== undefined) {
       if (
         !Number.isInteger(updates.totalSeats) ||
@@ -315,6 +353,17 @@ export const updateEvent = async (req, res) => {
       event.totalSeats = updates.totalSeats;
     }
 
+    // Check whether important event details changed
+    const shouldNotifyCustomers =
+      (updates.title !== undefined &&
+        updates.title !== event.title) ||
+      (updates.location !== undefined &&
+        updates.location !== event.location) ||
+      (updates.date !== undefined &&
+        updates.date.getTime() !==
+          new Date(event.date).getTime());
+
+    // Apply updates
     for (const [key, value] of Object.entries(updates)) {
       if (key !== "totalSeats") {
         event[key] = value;
@@ -323,52 +372,54 @@ export const updateEvent = async (req, res) => {
 
     await event.save();
 
-    const updatedEvent = {
-      title: event.title,
-      date: event.date,
-      location: event.location,
-    };
+    // Notify confirmed customers only when event details change
+    if (shouldNotifyCustomers) {
+      const updatedEvent = {
+        title: event.title,
+        date: event.date,
+        location: event.location,
+      };
 
-    // Notify customers with confirmed bookings
-    enqueueEmailJob(
-      "event-update-notification",
-      async () => {
-        const bookings = await Booking.find({
-          event: event._id,
-          status: "confirmed",
-        }).populate("customer", "name email");
+      enqueueEmailJob(
+        "event-update-notification",
+        async () => {
+          const bookings = await Booking.find({
+            event: event._id,
+            status: "confirmed",
+          }).populate("customer", "name email");
 
-        const uniqueRecipients = [
-          ...new Map(
-            bookings
-              .filter((booking) => booking.customer?.email)
-              .map((booking) => [
-                booking.customer._id.toString(),
-                {
-                  name: booking.customer.name,
-                  email: booking.customer.email,
-                },
-              ])
-          ).values(),
-        ];
+          const uniqueRecipients = [
+            ...new Map(
+              bookings
+                .filter((booking) => booking.customer?.email)
+                .map((booking) => [
+                  booking.customer._id.toString(),
+                  {
+                    name: booking.customer.name,
+                    email: booking.customer.email,
+                  },
+                ])
+            ).values(),
+          ];
 
-        if (uniqueRecipients.length === 0) {
+          if (uniqueRecipients.length === 0) {
+            console.log(
+              "[EMAIL JOB] No booked customers to notify."
+            );
+            return;
+          }
+
+          const result = await sendEventUpdateNotification({
+            recipients: uniqueRecipients,
+            event: updatedEvent,
+          });
+
           console.log(
-            "[EMAIL JOB] No booked customers to notify."
+            `[EMAIL JOB] Event notifications: ${result.sent} sent, ${result.failed} failed`
           );
-          return;
         }
-
-        const result = await sendEventUpdateNotification({
-          recipients: uniqueRecipients,
-          event: updatedEvent,
-        });
-
-        console.log(
-          `[EMAIL JOB] Event notifications: ${result.sent} sent, ${result.failed} failed`
-        );
-      }
-    );
+      );
+    }
 
     return res.status(200).json({
       success: true,

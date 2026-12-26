@@ -1,3 +1,4 @@
+
 import mongoose from "mongoose";
 
 const eventSchema = new mongoose.Schema(
@@ -53,8 +54,8 @@ const eventSchema = new mongoose.Schema(
 
     status: {
       type: String,
-      enum: ["published", "cancelled", "completed"],
-      default: "published",
+      enum: ["draft", "published", "cancelled", "completed"],
+      default: "draft",
     },
   },
   {
