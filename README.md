@@ -1,49 +1,48 @@
 # EventAura – Full-Stack Event Booking Platform
 
-EventAura is a full-stack event booking platform that allows users to discover events, create accounts, and book tickets. Organizers can manage their events through a dedicated dashboard.
+EventAura is a full-stack event booking platform where users can discover upcoming events, create accounts, and reserve tickets. Organizers can create and manage events through a dedicated dashboard.
 
-The project is built with **React, Node.js, Express.js, and MongoDB**. It includes JWT-based authentication, role-based access control, booking management, concurrency-aware seat allocation, and email notifications.
+Built with React, Node.js, Express.js, and MongoDB, the platform features JWT authentication, role-based authorization, atomic seat allocation, booking management, and asynchronous email notifications.
 
 ## Features
 
-### User features
+### Customer Features
 - User registration and login.
 - JWT-based authentication.
 - Browse published upcoming events.
-- View event details.
-- Book event tickets.
-- View personal booking information.
+- Search events by title and location.
+- View individual event details.
+- Select ticket quantities and book tickets.
+- View booking history and booking references.
 - Responsive interface with dark and light themes.
 
-### Organizer features
+### Organizer Features
 - Organizer registration with an invite code.
 - Dedicated organizer dashboard.
 - Create and manage events.
 - Edit event details.
-- Delete events when no bookings prevent deletion.
-- View event information and booking-related statistics.
-- Draft and publish workflow in progress: organizers can use the dashboard controls; final backend verification is pending.
+- Delete events when permitted by booking constraints.
+- Manage event information and view dashboard statistics.
 
-### Backend and security
+### Backend Features
 - RESTful API built with Express.js.
-- MongoDB database with Mongoose.
+- MongoDB database integration using Mongoose.
 - Password hashing with bcrypt.
-- JWT authentication and role-based authorization.
-- Request validation with Zod.
+- JWT authentication and role-based access control.
+- Request validation using Zod.
 - Security headers with Helmet.
-- CORS configuration.
-- Organizer ownership checks for event management.
-- Atomic seat allocation to help prevent overbooking.
+- Atomic seat allocation to reduce overbooking.
 - Pagination for event listings.
 - Asynchronous email notification queue.
 - Email templates using Nodemailer.
+- Organizer ownership verification.
 
 ## Tech Stack
 
 **Frontend**
 - React
 - Vite
-- React Router
+- React Router DOM
 - Tailwind CSS
 - Framer Motion
 - Axios
@@ -60,10 +59,10 @@ The project is built with **React, Node.js, Express.js, and MongoDB**. It includ
 - Nodemailer
 - Helmet
 
-**Deployment**
-- Backend: Render
-- Database: MongoDB Atlas
-- Frontend: Vite production build; deployment configuration to be finalized.
+**Infrastructure**
+- MongoDB Atlas – Database
+- Render – Backend hosting
+- Vercel – Planned frontend hosting
 
 ## Project Structure
 
@@ -98,7 +97,7 @@ event-booking-api/
 
 - Node.js 20 or later
 - npm
-- MongoDB Atlas account or local MongoDB instance
+- MongoDB Atlas account or local MongoDB
 - Git
 
 ### 1. Clone the repository
@@ -114,11 +113,11 @@ cd event-booking-api
 npm install
 ```
 
-### 3. Configure environment variables
+### 3. Configure backend environment variables
 
-Create a `.env` file in the project root and configure the variables required by the backend.
+Create a `.env` file in the project root.
 
-Typical configuration includes:
+Example:
 
 ```env
 PORT=5001
@@ -126,17 +125,19 @@ MONGO_URI=your_mongodb_connection_string
 JWT_SECRET=your_secure_jwt_secret
 ```
 
-Also configure the organizer invite code and SMTP settings if they are required by your backend configuration.
+Configure any additional organizer invite-code and SMTP variables required by the backend source code.
 
-Use the exact variable names expected by the files in `src/config/` and `src/`. Never commit your real `.env` file or credentials.
+Never commit real credentials or `.env` files.
 
 ### 4. Start the backend
+
+From the project root:
 
 ```bash
 npm run dev
 ```
 
-The backend should be available at:
+Backend API:
 
 ```text
 http://localhost:5001
@@ -151,78 +152,103 @@ cd client
 npm install
 ```
 
-Configure the frontend API base URL using the environment variable expected by `client/src/services/api.js`.
+### 6. Configure frontend API URL
 
-### 6. Start the frontend
+Create `client/.env`:
+
+```env
+VITE_API_URL=http://localhost:5001/api
+```
+
+### 7. Start the frontend
+
+From the `client` directory:
 
 ```bash
 npm run dev
 ```
 
-Vite will display the local development URL, normally:
+Frontend:
 
 ```text
 http://localhost:5173
 ```
 
-### 7. Build the frontend
+### 8. Build the frontend
 
 ```bash
 npm run build
 ```
 
-## API Overview
+The production build is generated inside `client/dist`.
 
-The backend exposes REST API routes under `/api`.
+## API Documentation
 
-| Method | Endpoint | Purpose |
+All API routes are prefixed with `/api`.
+
+| Method | Endpoint | Description |
 |---|---|---|
 | GET | `/api/health` | Check API health |
-| POST | `/api/auth/register` | Register a user |
-| POST | `/api/auth/login` | Log in |
-| GET | `/api/auth/me` | Get authenticated user |
-| POST | `/api/events` | Create an event (organizer) |
+| POST | `/api/auth/register` | Register customer |
+| POST | `/api/auth/login` | Authenticate user |
+| GET | `/api/auth/me` | Get current user |
 | GET | `/api/events` | Browse published events |
 | GET | `/api/events/:id` | Get event details |
-| PATCH | `/api/events/:id` | Update an event (organizer) |
-| DELETE | `/api/events/:id` | Delete an event (organizer) |
+| GET | `/api/events/my-events` | Get organizer's events |
+| POST | `/api/events` | Create event |
+| PATCH | `/api/events/:id` | Update event |
+| DELETE | `/api/events/:id` | Delete event |
+| POST | `/api/bookings` | Book event tickets |
+| GET | `/api/bookings/my-bookings` | Get customer bookings |
 
-Booking and organizer routes are also available. Refer to the route files in `src/routes/` for the exact paths and request formats.
+Protected endpoints require a valid JWT token and appropriate user role.
 
 ## Important Implementation Details
 
-### Authentication and authorization
+### Authentication
 
-Protected API routes use JWT authentication. Organizer-only actions are guarded by role-based middleware, and event updates are restricted to the event's owning organizer.
+JWT-based authentication protects private routes. Role-based middleware separates customer and organizer permissions.
 
-### Seat allocation
+### Atomic Seat Allocation
 
-Booking logic uses database-level atomic updates to reduce the risk of two users booking the same remaining seats concurrently.
+The booking process uses database-level atomic updates to reserve available seats and reduce the risk of overbooking during concurrent booking requests.
 
-### Email notifications
+### Booking Management
 
-Email notifications are handled asynchronously so that email delivery does not unnecessarily block the main API response.
+Customers can reserve tickets and view their booking references, ticket quantities, and booking information.
 
-### Event visibility
+**Note:** The current booking implementation does not include a payment gateway or actual payment processing.
 
-Public event discovery is designed to return published upcoming events. Organizer event management uses a separate endpoint to retrieve the organizer's own events.
+### Email Notifications
 
-## Environment and Security
+Email notifications are handled asynchronously using Nodemailer and a background queue.
 
-- Keep `.env` out of version control.
-- Use strong, unique secrets in production.
-- Restrict database access appropriately.
-- Configure production CORS origins.
-- Do not expose SMTP credentials, database connection strings, or JWT secrets in frontend code.
+### Event Visibility
+
+Public event listings show published upcoming events. Organizers can retrieve and manage their own events through protected routes.
+
+## Deployment
+
+- **Backend:** Render
+- **Database:** MongoDB Atlas
+- **Frontend:** Vercel deployment planned
+
+Production frontend configuration:
+
+```env
+VITE_API_URL=https://your-render-backend-url/api
+```
+
+Replace the example URL with the actual deployed backend URL.
 
 ## Future Improvements
 
-- Complete and thoroughly test the draft/publish workflow.
-- Deploy the frontend to a production hosting provider.
-- Add automated backend and frontend tests.
-- Improve booking history and cancellation workflows.
+- Deploy the frontend to Vercel.
 - Add payment gateway integration.
-- Add more advanced organizer analytics.
+- Add automated frontend and backend tests.
+- Improve booking cancellation workflows.
+- Expand organizer analytics.
+- Improve production monitoring and error handling.
 
 ## Author
 

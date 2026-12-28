@@ -21,6 +21,7 @@ import Login from './pages/Login'
 import Register from './pages/Register'
 import Dashboard from './pages/Dashboard'
 import OrganizerDashboard from './pages/OrganizerDashboard'
+import EventDetails from './pages/EventDetails'
 
 // Homepage component
 function HomePage() {
@@ -118,11 +119,13 @@ function HomePage() {
             isDark ? 'bg-violet-600/20' : 'bg-violet-400/30'
           }`}
         />
+
         <div
           className={`absolute right-[-100px] top-[300px] h-[450px] w-[450px] rounded-full blur-[150px] ${
             isDark ? 'bg-blue-500/15' : 'bg-blue-400/25'
           }`}
         />
+
         <div
           className={`absolute bottom-[-150px] left-[35%] h-[400px] w-[400px] rounded-full blur-[150px] ${
             isDark ? 'bg-fuchsia-600/10' : 'bg-fuchsia-400/20'
@@ -150,9 +153,11 @@ function HomePage() {
             <a href="#home" className="transition hover:text-violet-500">
               Home
             </a>
+
             <a href="#events" className="transition hover:text-violet-500">
               Explore Events
             </a>
+
             <a href="#about" className="transition hover:text-violet-500">
               About
             </a>
@@ -241,9 +246,11 @@ function HomePage() {
               <a href="#home" onClick={() => setMenuOpen(false)}>
                 Home
               </a>
+
               <a href="#events" onClick={() => setMenuOpen(false)}>
                 Explore Events
               </a>
+
               <a href="#about" onClick={() => setMenuOpen(false)}>
                 About
               </a>
@@ -369,7 +376,10 @@ function HomePage() {
               ['Experience', 'Special moments'],
             ].map(([heading, label]) => (
               <div key={heading}>
-                <p className="text-lg font-semibold sm:text-xl">{heading}</p>
+                <p className="text-lg font-semibold sm:text-xl">
+                  {heading}
+                </p>
+
                 <p className={`mt-2 text-xs sm:text-sm ${theme.subtle}`}>
                   {label}
                 </p>
@@ -460,7 +470,9 @@ function HomePage() {
                   </div>
 
                   <div className="p-6">
-                    <h3 className="text-lg font-semibold">{event.title}</h3>
+                    <h3 className="text-lg font-semibold">
+                      {event.title}
+                    </h3>
 
                     <div className={`mt-5 space-y-3 text-sm ${theme.muted}`}>
                       <p>
@@ -481,6 +493,7 @@ function HomePage() {
                         <p className={`text-xs ${theme.subtle}`}>
                           Ticket price
                         </p>
+
                         <p className="mt-1 text-xl font-semibold">
                           ₹{event.ticketPrice}
                         </p>
@@ -490,11 +503,21 @@ function HomePage() {
                         <p className={`text-xs ${theme.subtle}`}>
                           Available seats
                         </p>
+
                         <p className="mt-1 text-sm font-semibold">
                           {event.availableSeats ?? '—'}
                         </p>
                       </div>
                     </div>
+
+                    {/* View event details */}
+                    <Link
+                      to={`/events/${event._id || event.id}`}
+                      className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 px-5 py-3 font-semibold text-white transition hover:opacity-90"
+                    >
+                      View Details
+                      <ArrowRight size={18} />
+                    </Link>
                   </div>
                 </motion.article>
               ))}
@@ -553,6 +576,9 @@ function App() {
       <Route path="/login" element={<Login />} />
 
       <Route path="/register" element={<Register />} />
+
+      {/* Event details and booking */}
+      <Route path="/events/:id" element={<EventDetails />} />
 
       {/* Customer dashboard */}
       <Route
