@@ -1,8 +1,16 @@
+
+
 # EventAura – Full-Stack Event Booking Platform
 
 EventAura is a full-stack event booking platform where users can discover upcoming events, create accounts, and reserve tickets. Organizers can create and manage events through a dedicated dashboard.
 
 Built with React, Node.js, Express.js, and MongoDB, the platform features JWT authentication, role-based authorization, atomic seat allocation, booking management, and asynchronous email notifications.
+
+## Live Demo
+
+- **Frontend:** https://event-booking-api-rust.vercel.app/
+- **Backend API:** https://event-booking-api-mul7.onrender.com
+- **Database:** MongoDB Atlas
 
 ## Features
 
@@ -60,9 +68,9 @@ Built with React, Node.js, Express.js, and MongoDB, the platform features JWT au
 - Helmet
 
 **Infrastructure**
-- MongoDB Atlas – Database
+- MongoDB Atlas – Database hosting
 - Render – Backend hosting
-- Vercel – Planned frontend hosting
+- Vercel – Frontend hosting
 
 ## Project Structure
 
@@ -94,7 +102,6 @@ event-booking-api/
 ## Getting Started
 
 ### Prerequisites
-
 - Node.js 20 or later
 - npm
 - MongoDB Atlas account or local MongoDB
@@ -117,8 +124,6 @@ npm install
 
 Create a `.env` file in the project root.
 
-Example:
-
 ```env
 PORT=5001
 MONGO_URI=your_mongodb_connection_string
@@ -130,8 +135,6 @@ Configure any additional organizer invite-code and SMTP variables required by th
 Never commit real credentials or `.env` files.
 
 ### 4. Start the backend
-
-From the project root:
 
 ```bash
 npm run dev
@@ -161,8 +164,6 @@ VITE_API_URL=http://localhost:5001/api
 ```
 
 ### 7. Start the frontend
-
-From the `client` directory:
 
 ```bash
 npm run dev
@@ -206,49 +207,43 @@ Protected endpoints require a valid JWT token and appropriate user role.
 ## Important Implementation Details
 
 ### Authentication
-
 JWT-based authentication protects private routes. Role-based middleware separates customer and organizer permissions.
 
 ### Atomic Seat Allocation
-
 The booking process uses database-level atomic updates to reserve available seats and reduce the risk of overbooking during concurrent booking requests.
 
 ### Booking Management
-
 Customers can reserve tickets and view their booking references, ticket quantities, and booking information.
 
 **Note:** The current booking implementation does not include a payment gateway or actual payment processing.
 
 ### Email Notifications
-
 Email notifications are handled asynchronously using Nodemailer and a background queue.
 
 ### Event Visibility
-
 Public event listings show published upcoming events. Organizers can retrieve and manage their own events through protected routes.
 
-## Deployment
+## Production Verification
 
-- **Backend:** Render
-- **Database:** MongoDB Atlas
-- **Frontend:** Vercel deployment planned
+The following production workflows have been tested successfully:
 
-Production frontend configuration:
+- Customer registration and login.
+- Browse published events.
+- View event details.
+- Book event tickets.
+- Booking confirmation and reference generation.
+- Customer dashboard booking history.
+- Frontend and backend production connectivity.
 
-```env
-VITE_API_URL=https://your-render-backend-url/api
-```
-
-Replace the example URL with the actual deployed backend URL.
+Ticket reservations are supported. Online payment processing is not currently implemented.
 
 ## Future Improvements
 
-- Deploy the frontend to Vercel.
-- Add payment gateway integration.
-- Add automated frontend and backend tests.
-- Improve booking cancellation workflows.
-- Expand organizer analytics.
-- Improve production monitoring and error handling.
+- Payment gateway integration.
+- Automated frontend and backend tests.
+- Improved booking cancellation workflows.
+- Expanded organizer analytics.
+- Production monitoring and error handling.
 
 ## Author
 
@@ -260,3 +255,4 @@ Replace the example URL with the actual deployed backend URL.
 ---
 
 Built as a full-stack development portfolio project using React, Node.js, Express.js, and MongoDB.
+
