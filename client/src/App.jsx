@@ -16,12 +16,14 @@ import {
 } from 'lucide-react'
 
 import api from './services/api'
-import { useAuth } from './context/AuthContext'
+import { useAuth } from './context/authContext'
 import Login from './pages/Login'
 import Register from './pages/Register'
 import Dashboard from './pages/Dashboard'
 import OrganizerDashboard from './pages/OrganizerDashboard'
 import EventDetails from './pages/EventDetails'
+import ForgotPassword from './pages/ForgotPassword'
+import ResetPassword from './pages/ResetPassword'
 
 // Homepage component
 function HomePage() {
@@ -574,6 +576,10 @@ function App() {
       <Route path="/" element={<HomePage />} />
 
       <Route path="/login" element={<Login />} />
+
+      {/* Password recovery */}
+      <Route path="/forgot-password" element={<ForgotPassword />} />
+      <Route path="/reset-password/:token" element={<ResetPassword />} />
 
       <Route path="/register" element={<Register />} />
 

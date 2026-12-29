@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { Mail, Lock, Eye, EyeOff, ArrowRight, Sparkles } from 'lucide-react'
-import { useAuth } from '../context/AuthContext'
+import { useAuth } from '../context/authContext'
 
 export default function Login() {
   const navigate = useNavigate()
@@ -119,6 +119,16 @@ export default function Login() {
               >
                 {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
               </button>
+            </div>
+
+            {/* Forgot password link */}
+            <div className="mt-3 flex justify-end">
+              <Link
+                to="/forgot-password"
+                className="text-sm font-medium text-violet-300 transition hover:text-violet-200"
+              >
+                Forgot password?
+              </Link>
             </div>
           </div>
 

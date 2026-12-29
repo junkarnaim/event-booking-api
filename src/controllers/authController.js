@@ -1,8 +1,10 @@
 
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
+import crypto from "node:crypto";
 import { z } from "zod";
 import User from "../models/User.js";
+import { sendPasswordResetEmail } from "../services/emailService.js";
 
 // Validate customer registration data
 const registerSchema = z.object({
@@ -10,20 +12,6 @@ const registerSchema = z.object({
   email: z.string().trim().email().transform((value) => value.toLowerCase()),
   password: z.string().min(8).max(72),
 });
-
-// Get currently authenticated user
-export const getMe = async (req, res) => {
-  return res.status(200).json({
-    success: true,
-    user: {
-      id: req.user._id,
-      name: req.user.name,
-      email: req.user.email,
-      role: req.user.role,
-    },
-  });
-};
-
 
 // Validate login data
 const loginSchema = z.object({
@@ -38,6 +26,19 @@ const generateToken = (userId) => {
     process.env.JWT_SECRET,
     { expiresIn: "7d" }
   );
+};
+
+// Get currently authenticated user
+export const getMe = async (req, res) => {
+  return res.status(200).json({
+    success: true,
+    user: {
+      id: req.user._id,
+      name: req.user.name,
+      email: req.user.email,
+      role: req.user.role,
+    },
+  });
 };
 
 // Register customer
@@ -239,7 +240,168 @@ export const registerOrganizer = async (req, res) => {
 
     return res.status(500).json({
       success: false,
-      message: "Server error during organizer registration",
+      message: "Server error during registration",
+    });
+  }
+};
+
+// Forgot password
+export const forgotPassword = async (req, res) => {
+  try {
+    const schema = z.object({
+      email: z.string().trim().email().transform((value) => value.toLowerCase()),
+    });
+
+    const validation = schema.safeParse(req.body);
+
+    if (!validation.success) {
+      return res.status(400).json({
+        success: false,
+        message: "Please provide a valid email address.",
+      });
+    }
+
+    const { email } = validation.data;
+    const user = await User.findOne({ email });
+
+    const genericMessage =
+      "If an account exists with this email, a password reset link will be sent.";
+
+    if (!user) {
+      return res.status(200).json({
+        success: true,
+        message: genericMessage,
+      });
+    }
+
+    const resetToken = crypto.randomBytes(32).toString("hex");
+
+    const resetTokenHash = crypto
+      .createHash("sha256")
+      .update(resetToken)
+      .digest("hex");
+
+    const resetExpires = new Date(Date.now() + 15 * 60 * 1000);
+
+    await User.updateOne(
+      { _id: user._id },
+      {
+        $set: {
+          passwordResetTokenHash: resetTokenHash,
+          passwordResetExpires: resetExpires,
+        },
+      }
+    );
+
+    const frontendUrl = (
+      process.env.FRONTEND_URL ||
+      "https://event-booking-api-rust.vercel.app"
+    ).replace(/\/$/, "");
+
+    const resetLink = `${frontendUrl}/reset-password/${resetToken}`;
+
+    try {
+      await sendPasswordResetEmail({
+        to: user.email,
+        customerName: user.name,
+        resetLink,
+      });
+    } catch (emailError) {
+      await User.updateOne(
+        {
+          _id: user._id,
+          passwordResetTokenHash: resetTokenHash,
+        },
+        {
+          $unset: {
+            passwordResetTokenHash: 1,
+            passwordResetExpires: 1,
+          },
+        }
+      );
+
+      console.error("Password reset email could not be sent.");
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: genericMessage,
+    });
+  } catch (error) {
+    console.error("Forgot password error:", error.message);
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to process your request. Please try again later.",
+    });
+  }
+};
+
+// Reset password
+export const resetPassword = async (req, res) => {
+  try {
+    const schema = z.object({
+      token: z.string().regex(/^[a-f0-9]{64}$/i),
+      password: z.string().min(8).max(72),
+    });
+
+    const validation = schema.safeParse({
+      token: req.params.token,
+      password: req.body.password,
+    });
+
+    if (!validation.success) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid reset token or password. Password must be 8–72 characters.",
+      });
+    }
+
+    const { token, password } = validation.data;
+
+    const resetTokenHash = crypto
+      .createHash("sha256")
+      .update(token)
+      .digest("hex");
+
+    const hashedPassword = await bcrypt.hash(password, 12);
+
+    const user = await User.findOneAndUpdate(
+      {
+        passwordResetTokenHash: resetTokenHash,
+        passwordResetExpires: { $gt: new Date() },
+      },
+      {
+        $set: {
+          password: hashedPassword,
+        },
+        $unset: {
+          passwordResetTokenHash: 1,
+          passwordResetExpires: 1,
+        },
+      },
+      {
+        new: true,
+      }
+    );
+
+    if (!user) {
+      return res.status(400).json({
+        success: false,
+        message: "This password reset link is invalid or has expired.",
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Password reset successful. You can now log in with your new password.",
+    });
+  } catch (error) {
+    console.error("Reset password error:", error.message);
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to reset your password. Please try again later.",
     });
   }
 };
