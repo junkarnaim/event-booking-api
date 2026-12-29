@@ -15,7 +15,7 @@ import {
   Trash2,
   Globe,
 } from 'lucide-react'
-import { useAuth } from '../context/AuthContext'
+import { useAuth } from '../context/authContext'
 import api from '../services/api'
 
 const initialForm = {
@@ -77,10 +77,37 @@ export default function OrganizerDashboard() {
   }
 
   useEffect(() => {
-    if (!authLoading && user?.role === 'organizer') {
-      fetchEvents()
+  if (authLoading || user?.role !== 'organizer') return
+
+  let cancelled = false
+
+  const loadEvents = async () => {
+    try {
+      const response = await api.get('/events/my-events')
+
+      if (!cancelled) {
+        setEvents(response.data.events || [])
+      }
+    } catch (err) {
+      if (!cancelled) {
+        setError(
+          err.response?.data?.message ||
+            'Unable to load your events. Please try again.'
+        )
+      }
+    } finally {
+      if (!cancelled) {
+        setLoading(false)
+      }
     }
-  }, [authLoading, user])
+  }
+
+  loadEvents()
+
+  return () => {
+    cancelled = true
+  }
+}, [authLoading, user])
 
   // Handle form inputs
   const handleFormChange = (e) => {

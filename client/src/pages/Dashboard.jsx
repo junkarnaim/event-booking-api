@@ -5,11 +5,10 @@ import {
   CalendarDays,
   Ticket,
   IndianRupee,
-  Clock,
   ArrowLeft,
   RefreshCw,
 } from 'lucide-react'
-import { useAuth } from '../context/AuthContext'
+import { useAuth } from '../context/authContext'
 import api from '../services/api'
 
 export default function Dashboard() {
@@ -37,10 +36,37 @@ export default function Dashboard() {
   }
 
   useEffect(() => {
-    if (!authLoading && user) {
-      fetchBookings()
+  if (authLoading || !user) return
+
+  let cancelled = false
+
+  const loadBookings = async () => {
+    try {
+      const response = await api.get('/bookings/my-bookings')
+
+      if (!cancelled) {
+        setBookings(response.data.bookings || [])
+      }
+    } catch (err) {
+      if (!cancelled) {
+        setError(
+          err.response?.data?.message ||
+            'Unable to load your bookings. Please try again.'
+        )
+      }
+    } finally {
+      if (!cancelled) {
+        setLoading(false)
+      }
     }
-  }, [authLoading, user])
+  }
+
+  loadBookings()
+
+  return () => {
+    cancelled = true
+  }
+}, [authLoading, user])
 
   const totalTickets = bookings.reduce(
     (total, booking) => total + (booking.numberOfTickets || 0),

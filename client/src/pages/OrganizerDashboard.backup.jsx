@@ -13,7 +13,7 @@ import {
   X,
   Pencil,
 } from 'lucide-react'
-import { useAuth } from '../context/AuthContext'
+import { useAuth } from '../context/authContext'
 import api from '../services/api'
 
 const initialForm = {
